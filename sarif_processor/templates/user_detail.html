@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <h2>Пользователь: {{ user_obj.username }}</h2>
+        <div class="card">
+            <div class="card-body">
+                <p><strong>Имя:</strong> {{ user_obj.first_name|default:"Не указано" }}</p>
+                <p><strong>Фамилия:</strong> {{ user_obj.last_name|default:"Не указано" }}</p>
+                <p><strong>Email:</strong> {{ user_obj.email|default:"Не указан" }}</p>
+                <p><strong>Статус:</strong> {% if user_obj.is_staff %}Администратор{% else %}Пользователь{% endif %}</p>
+                <p><strong>Дата регистрации:</strong> {{ user_obj.date_joined|date:"d.m.Y H:i" }}</p>
+                <p><strong>Последний вход:</strong> {{ user_obj.last_login|date:"d.m.Y H:i"|default:"Никогда" }}</p>
+                <a href="{% url 'user_update' user_obj.id %}" class="btn btn-primary">Редактировать</a>
+                <a href="{% url 'user_access_edit' user_obj.id %}" class="btn btn-warning">Управление доступом</a>
+                <a href="{% url 'user_reset_password' user_obj.id %}" class="btn btn-secondary">Сбросить пароль</a>
+            </div>
+        </div>
+    </div>
+</div>
+<a href="{% url 'user_list' %}" class="btn btn-secondary mt-3">Назад к списку</a>
+{% endblock %}

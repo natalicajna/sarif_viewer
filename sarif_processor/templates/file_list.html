@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<h2>Список загруженных файлов</h2>
+
+{% if files %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Имя файла</th>
+                <th>Дата загрузки</th>
+                <th>Кол‑во уязвимостей</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for file in files %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ file.file.name }}</td>
+                <td>{{ file.uploaded_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ file.findings_count }}</td>
+                <td>
+                    <a href="{% url 'findings_list' file.id %}" class="btn btn-sm btn-info">Просмотр</a>
+                    <form action="{% url 'delete_file' file.id %}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Удалить файл?')">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>Нет загруженных файлов.</p>
+{% endif %}
+
+<a href="{% url 'upload_sarif' %}" class="btn btn-primary">Загрузить новый файл</a>
+{% endblock %}

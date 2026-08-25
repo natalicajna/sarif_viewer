@@ -1,0 +1,442 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'sarif_processor/css/findings.css' %}">
+    <style>
+        /* Дополнительные стили для тёмной темы (если не добавлены в base.html) */
+        body.dark-mode .severity-badge {
+            color: #fff !important;
+        }
+        body.dark-mode .severity-badge.severity-medium {
+            color: #212529 !important;
+        }
+        body.dark-mode .btn-outline-secondary {
+            color: #adb5bd;
+            border-color: #495057;
+        }
+        body.dark-mode .btn-outline-secondary:hover {
+            background-color: #495057;
+            color: #fff;
+        }
+        body.dark-mode .btn-outline-primary {
+            color: #6ea8fe;
+            border-color: #6ea8fe;
+        }
+        body.dark-mode .btn-outline-primary:hover {
+            background-color: #6ea8fe;
+            color: #121212;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center">
+    <h2>Продукт: {{ product.name }}</h2>
+    <div>
+        {% if user_access_level == 'full' %}
+            <a href="{% url 'product_edit' product.id %}" class="btn btn-outline-secondary btn-sm">Редактировать</a>
+            <a href="{% url 'product_delete' product.id %}" class="btn btn-outline-danger btn-sm">Удалить</a>
+        {% endif %}
+    </div>
+</div>
+<p>{{ product.description|default:"Нет описания" }}</p>
+
+<!-- Вкладки -->
+<ul class="nav nav-tabs" id="productTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats" type="button" role="tab">Статистика</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="files-tab" data-bs-toggle="tab" data-bs-target="#files" type="button" role="tab">Файлы</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="findings-tab" data-bs-toggle="tab" data-bs-target="#findings" type="button" role="tab">Находки</button>
+    </li>
+</ul>
+
+<div class="tab-content mt-3">
+    <!-- Статистика -->
+    <div class="tab-pane fade show active" id="stats" role="tabpanel">
+        <!-- Карточки общей статистики -->
+        <div class="row mb-4">
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title text-muted">Всего уязвимостей</h6>
+                        <h3 class="card-text">{{ total }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title text-muted">Уникальных репозиториев</h6>
+                        <h3 class="card-text">{{ repos_count }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title text-muted">Обработано</h6>
+                        <h3 class="card-text">{{ total_processed }} ({{ processed_percent }}%)</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title text-muted">Подтверждено (True Positive)</h6>
+                        <h3 class="card-text">{{ confirmed }} ({{ true_positive_percent }}%)</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Блок: Топ 5 правил + Топ 5 репозиториев (слева) и диаграмма (справа) -->
+        <div class="row">
+            <div class="col-md-6">
+                <!-- Топ 5 правил -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">Топ 5 правил по количеству уязвимостей</h5>
+                        <ul class="list-group list-group-flush">
+                            {% for rule in top_rules %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ rule.display_name }}
+                                    <span class="badge bg-primary rounded-pill">{{ rule.count }}</span>
+                                </li>
+                            {% empty %}
+                                <li class="list-group-item">Нет данных</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                <!-- Топ 5 репозиториев -->
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Топ 5 репозиториев по количеству уязвимостей</h5>
+                        <ul class="list-group list-group-flush">
+                            {% for repo in top_repos %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ repo.repo }}
+                                    <span class="badge bg-info rounded-pill">{{ repo.count }}</span>
+                                </li>
+                            {% empty %}
+                                <li class="list-group-item">Нет данных</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Открытые уязвимости</h5>
+                        {% if chart_labels and chart_counts %}
+                            <canvas id="severityChart" style="max-height: 250px; width: 100%;"></canvas>
+                        {% else %}
+                            <p class="text-muted">Нет открытых уязвимостей (все помечены как false-positive, дублированные или закрыты).</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Таблица статусов -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Статусы</h5>
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th style="width: 20%;">Серьёзность</th>
+                                    {% for status in statuses %}
+                                        <th style="width: 16%;" class="text-center
+                                            {% if status == 'new' %}table-secondary
+                                            {% elif status == 'confirmed' %}table-success
+                                            {% elif status == 'false_positive' %}table-danger
+                                            {% elif status == 'duplicate' %}table-warning
+                                            {% elif status == 'closed' %}table-secondary
+                                            {% endif %}">
+                                            {{ status }}
+                                        </th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sev, sev_dict in severity_status.items %}
+                                <tr>
+                                    <td>
+                                        <span class="severity-badge severity-{{ sev|lower }}">{{ sev|default:"—" }}</span>
+                                    </td>
+                                    {% for status in statuses %}
+                                        <td class="text-center">{{ sev_dict|get_item:status }}</td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- График обработки -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Статистика обработки находок</h5>
+                        <!-- Панель управления -->
+                        <div class="btn-group mb-3" role="group">
+                            <button class="btn btn-outline-secondary btn-sm period-btn" data-period="days">Дни</button>
+                            <button class="btn btn-outline-secondary btn-sm period-btn" data-period="weeks">Недели</button>
+                            <button class="btn btn-outline-secondary btn-sm period-btn" data-period="months">Месяцы</button>
+                        </div>
+                        <div class="btn-group mb-3 ms-2" role="group">
+                            <button class="btn btn-outline-secondary btn-sm range-btn" data-range="last30">Последние 30 дней</button>
+                            <button class="btn btn-outline-secondary btn-sm range-btn" data-range="last90">Последние 90 дней</button>
+                            <button class="btn btn-outline-secondary btn-sm range-btn" data-range="all">За всё время</button>
+                        </div>
+                        <canvas id="processingChart" style="max-height: 300px; width: 100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Файлы -->
+    <div class="tab-pane fade" id="files" role="tabpanel">
+        <h4>Файлы продукта</h4>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Имя файла</th>
+                    <th>Релиз</th>
+                    <th>Дата загрузки</th>
+                    <th>Уникальных микросервисов</th>
+                    <th>Всего уязвимостей</th>
+                    <th>Не дублированных</th>
+                    <th>Дублированных</th>
+                    <th>Critical</th>
+                    <th>High</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for file in files %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ file.file.name }}</td>
+                    <td>{{ file.release|default:"—" }}</td>
+                    <td>{{ file.uploaded_at|date:"d.m.Y H:i" }}</td>
+                    <td>{{ file.unique_repos }}</td>
+                    <td>{{ file.findings_count }}</td>
+                    <td>{{ file.non_duplicate_count }}</td>
+                    <td>{{ file.duplicate_count }}</td>
+                    <td>{{ file.critical_count }}</td>
+                    <td>{{ file.high_count }}</td>
+                    <td>
+                        <a href="{% url 'findings_list' file.id %}" class="btn btn-sm btn-info">Просмотр</a>
+                        {% if user_access_level == 'full' %}
+                            <form action="{% url 'delete_file' file.id %}" method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Удалить файл?')">Удалить</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="11">Нет файлов</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="mt-3">
+            {% if user_access_level == 'full' %}
+                <a href="{% url 'upload_sarif' product.id %}" class="btn btn-primary">Загрузить новый файл</a>
+            {% endif %}
+            <a href="{% url 'product_release_stats' product.id %}" class="btn btn-secondary">Статистика по релизам</a>
+        </div>
+    </div>
+
+    <!-- Находки (include) -->
+    <!-- ОТЛАДКА: уровень доступа перед include -->
+    {% include 'includes/_product_findings.html' with user_access_level=user_access_level %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Передаём уровень доступа и состояние аутентификации в глобальные переменные
+        window.userAccessLevel = "{{ user_access_level|default:'readonly' }}";
+        window.userIsAuthenticated = {{ user.is_authenticated|yesno:"true,false" }};
+        window.chartLabels = {{ chart_labels|safe }};
+        window.chartCounts = {{ chart_counts|safe }};
+    </script>
+    <script src="{% static 'sarif_processor/js/findings.js' %}"></script>
+    <script src="{% static 'sarif_processor/js/product_detail.js' %}"></script>
+
+    <!-- Дополнительный JavaScript для графика обработки -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Определяем тему для цветов графиков
+            const isDark = document.body.classList.contains('dark-mode');
+            const textColor = isDark ? '#e0e0e0' : '#000';
+            const gridColor = isDark ? '#444' : '#ddd';
+
+            // ---- График обработки ----
+            const ctxProcessing = document.getElementById('processingChart');
+            if (ctxProcessing) {
+                const chart = new Chart(ctxProcessing.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: {{ chart_dates|safe }},
+                        datasets: [
+                            {
+                                label: 'Обработано',
+                                data: {{ chart_processed|safe }},
+                                borderColor: 'rgba(54, 162, 235, 1)',
+                                backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                                fill: true,
+                                tension: 0.1,
+                            },
+                            {
+                                label: 'Подтверждено',
+                                data: {{ chart_confirmed|safe }},
+                                borderColor: 'rgba(75, 192, 192, 1)',
+                                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                                fill: true,
+                                tension: 0.1,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    color: textColor
+                                }
+                            },
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Количество',
+                                    color: textColor
+                                },
+                                ticks: {
+                                    color: textColor
+                                },
+                                grid: {
+                                    color: gridColor
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Дата',
+                                    color: textColor
+                                },
+                                ticks: {
+                                    color: textColor
+                                },
+                                grid: {
+                                    color: gridColor
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Переключение периода и диапазона (перезагрузка страницы с параметрами)
+                document.querySelectorAll('.period-btn, .range-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const period = document.querySelector('.period-btn.active')?.dataset.period || 'days';
+                        const range = document.querySelector('.range-btn.active')?.dataset.range || 'last30';
+                        const newPeriod = this.dataset.period || period;
+                        const newRange = this.dataset.range || range;
+                        // Обновляем активные кнопки
+                        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+                        document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        // Перезагружаем страницу с параметрами
+                        const url = new URL(window.location.href);
+                        url.searchParams.set('period', newPeriod);
+                        url.searchParams.set('range', newRange);
+                        window.location.href = url.toString();
+                    });
+                });
+
+                // Устанавливаем активные кнопки по текущим параметрам
+                const params = new URLSearchParams(window.location.search);
+                const period = params.get('period') || 'days';
+                const range = params.get('range') || 'last30';
+                document.querySelector(`.period-btn[data-period="${period}"]`)?.classList.add('active');
+                document.querySelector(`.range-btn[data-range="${range}"]`)?.classList.add('active');
+            }
+
+            // ---- Круговая диаграмма открытых уязвимостей ----
+            const severityCanvas = document.getElementById('severityChart');
+            if (severityCanvas && window.chartLabels && window.chartLabels.length) {
+                const ctx = severityCanvas.getContext('2d');
+                const labels = window.chartLabels;
+                const data = window.chartCounts;
+                const colors = {
+                    'critical': '#8b0000',
+                    'high': '#dc3545',
+                    'medium': '#ffc107',
+                    'low': '#198754',
+                    'unknown': '#6c757d'
+                };
+                const backgroundColors = labels.map(label => colors[label] || '#6c757d');
+                const legendLabels = labels.map((label, index) => label + ': ' + data[index]);
+
+                new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: legendLabels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: backgroundColors,
+                            borderColor: '#fff',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: {
+                                    color: textColor
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        let value = context.parsed || 0;
+                                        let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        let percentage = total > 0 ? (value / total * 100).toFixed(1) : 0;
+                                        return label + ' (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block content %}
+<h2>Управление доступом для {{ user_obj.username }}</h2>
+<form method="post">
+    {% csrf_token %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Продукт</th>
+                <th>Владелец</th>
+                <th>Уровень доступа</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in all_products %}
+            <tr>
+                <td>{{ product.name }}</td>
+                <td>{% if product.owner %}{{ product.owner.username }}{% else %}—{% endif %}</td>
+                <td>
+                    <select name="access_{{ product.id }}" class="form-select">
+                        <option value="none" {% if product.id not in current_access %}selected{% endif %}>Нет доступа</option>
+                        <option value="readonly" {% if current_access|get_item:product.id == 'readonly' %}selected{% endif %}>Только чтение</option>
+                        <option value="appsec" {% if current_access|get_item:product.id == 'appsec' %}selected{% endif %}>AppSec</option>
+                        <option value="full" {% if current_access|get_item:product.id == 'full' %}selected{% endif %}>Полный доступ</option>
+                    </select>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="{% url 'user_detail' user_obj.id %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}

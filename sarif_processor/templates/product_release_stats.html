@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'sarif_processor/css/findings.css' %}">
+{% endblock %}
+
+{% block content %}
+<h2>Статистика по релизам для продукта "{{ product.name }}"</h2>
+
+{% if no_releases %}
+    <p class="text-muted">Нет загруженных релизов для этого продукта.</p>
+    <a href="{% url 'product_detail' product.id %}" class="btn btn-secondary">Назад к продукту</a>
+{% else %}
+
+<!-- Таблица 1: Критичность по релизам -->
+<h4 class="mt-4">Критичность по релизам</h4>
+<div class="table-responsive">
+    <table class="table table-bordered table-hover">
+        <thead>
+            <tr>
+                <th>Уровень критичности</th>
+                {% for rel in releases %}
+                    <th class="text-center">Релиз {{ rel }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in severity_rows %}
+            <tr>
+                <td>
+                    <span class="severity-badge severity-{{ row.severity|lower }}">{{ row.severity|default:"—" }}</span>
+                </td>
+                {% for item in row.data %}
+                    <td class="text-center">
+                        {{ item.value }}
+                        {% if item.change is not None %}
+                            <span class="change {% if item.change > 0 %}text-danger{% elif item.change < 0 %}text-success{% else %}text-muted{% endif %}">
+                                ({{ item.change|stringformat:"+d" }})
+                            </span>
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Таблица 2: Микросервисы по релизам -->
+<h4 class="mt-4">Микросервисы по релизам</h4>
+<div class="table-responsive">
+    <table class="table table-bordered table-hover">
+        <thead>
+            <tr>
+                <th>Микросервис</th>
+                {% for rel in releases %}
+                    <th class="text-center">Релиз {{ rel }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in repo_rows %}
+            <tr>
+                <td>{{ row.repo }}</td>
+                {% for item in row.data %}
+                    <td class="text-center">
+                        {% if item.value > 0 %}
+                            {{ item.value }}
+                            {% if item.change is not None %}
+                                <span class="change {% if item.change > 0 %}text-danger{% elif item.change < 0 %}text-success{% else %}text-muted{% endif %}">
+                                    ({{ item.change|stringformat:"+d" }})
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<a href="{% url 'product_detail' product.id %}" class="btn btn-secondary mt-3">Назад к продукту</a>
+{% endif %}
+{% endblock %}

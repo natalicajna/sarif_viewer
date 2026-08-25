@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<h2>{% if product %}Редактирование продукта{% else %}Создание продукта{% endif %}</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    {% if product %}
+        <a href="{% url 'product_detail' product.id %}" class="btn btn-secondary">Отмена</a>
+    {% else %}
+        <a href="{% url 'product_list' %}" class="btn btn-secondary">Отмена</a>
+    {% endif %}
+</form>
+{% endblock %}

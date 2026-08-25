@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'sarif_processor/css/findings.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center">
+    <h2>Файл: {{ file.file.name }}</h2>
+    <div>
+        <span class="badge bg-secondary">Релиз: {{ file.release|default:"—" }}</span>
+        <a href="{% url 'product_detail' file.product.id %}" class="btn btn-outline-secondary btn-sm ms-2">Назад к продукту</a>
+    </div>
+</div>
+
+<!-- Вкладки -->
+<ul class="nav nav-tabs" id="fileTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats" type="button" role="tab">Статистика</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="findings-tab" data-bs-toggle="tab" data-bs-target="#findings" type="button" role="tab">Находки</button>
+    </li>
+</ul>
+
+<div class="tab-content mt-3">
+    <!-- Статистика -->
+    <div class="tab-pane fade show active" id="stats" role="tabpanel">
+        <div class="row mb-4">
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title text-muted">Всего уязвимостей</h6>
+                        <h3 class="card-text">{{ total }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title text-muted">Уникальных репозиториев</h6>
+                        <h3 class="card-text">{{ repos_count }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title text-muted">Обработано</h6>
+                        <h3 class="card-text">{{ total_processed }} ({{ processed_percent }}%)</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title text-muted">Подтверждено (True Positive)</h6>
+                        <h3 class="card-text">{{ confirmed }} ({{ true_positive_percent }}%)</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Топ 5 правил по количеству уязвимостей</h5>
+                        <ul class="list-group list-group-flush">
+                            {% for rule in top_rules %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ rule.display_name }}
+                                    <span class="badge bg-primary rounded-pill">{{ rule.count }}</span>
+                                </li>
+                            {% empty %}
+                                <li class="list-group-item">Нет данных</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Открытые уязвимости</h5>
+                        {% if chart_labels and chart_counts %}
+                            <canvas id="severityChart" style="max-height: 250px; width: 100%;"></canvas>
+                        {% else %}
+                            <p class="text-muted">Нет открытых уязвимостей (все помечены как false-positive или закрыты).</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Статусы</h5>
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th style="width: 20%;">Серьёзность</th>
+                                    {% for status in statuses %}
+                                        <th style="width: 16%;" class="text-center
+                                            {% if status == 'new' %}table-secondary
+                                            {% elif status == 'confirmed' %}table-success
+                                            {% elif status == 'false_positive' %}table-danger
+                                            {% elif status == 'duplicate' %}table-warning
+                                            {% elif status == 'closed' %}table-secondary
+                                            {% endif %}">
+                                            {{ status }}
+                                        </th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sev, sev_dict in severity_status.items %}
+                                <tr>
+                                    <td>
+                                        <span class="severity-badge severity-{{ sev|lower }}">{{ sev|default:"—" }}</span>
+                                    </td>
+                                    {% for status in statuses %}
+                                        <td class="text-center">{{ sev_dict|get_item:status }}</td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Находки -->
+    <div class="tab-pane fade" id="findings" role="tabpanel">
+        <h4>Уязвимости файла</h4>
+
+        <!-- Фильтры (без релиза, т.к. все находки из одного файла) -->
+        <button class="btn btn-outline-primary mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#filterPanel" aria-expanded="false" aria-controls="filterPanel">
+            Показать фильтры
+        </button>
+
+        <div class="collapse" id="filterPanel">
+            <div class="filter-panel">
+                <form method="get" id="filterForm">
+                    <input type="hidden" name="tab" value="findings">
+                    <div class="row">
+                        <div class="col-md-3 filter-group">
+                            <label>Репозиторий</label>
+                            <div class="filter-search">
+                                <input type="text" class="filter-search-input" placeholder="Поиск..." data-target="repo">
+                            </div>
+                            <div class="filter-checkboxes" id="repo-checkboxes">
+                                {% for repo in all_repos %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="repo" value="{{ repo }}" id="repo_{{ forloop.counter }}" {% if repo in selected_repos %}checked{% endif %}>
+                                    <label class="form-check-label" for="repo_{{ forloop.counter }}">{{ repo }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-3 filter-group">
+                            <label>Правило</label>
+                            <div class="filter-search">
+                                <input type="text" class="filter-search-input" placeholder="Поиск..." data-target="rule">
+                            </div>
+                            <div class="filter-checkboxes" id="rule-checkboxes">
+                                {% for rule in all_rules %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="rule" value="{{ rule }}" id="rule_{{ forloop.counter }}" {% if rule in selected_rules %}checked{% endif %}>
+                                    <label class="form-check-label" for="rule_{{ forloop.counter }}">{{ rule }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-3 filter-group">
+                            <label>Серьёзность</label>
+                            <div class="filter-checkboxes" id="severity-checkboxes">
+                                {% for severity in all_severities %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="severity" value="{{ severity }}" id="severity_{{ forloop.counter }}" {% if severity in selected_severities %}checked{% endif %}>
+                                    <label class="form-check-label" for="severity_{{ forloop.counter }}">
+                                        <span class="severity-badge severity-{{ severity|lower }}">{{ severity|default:"—" }}</span>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-3 filter-group">
+                            <label>Статус</label>
+                            <div class="filter-checkboxes" id="status-checkboxes">
+                                {% for status_code, status_label in status_choices %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="status" value="{{ status_code }}" id="status_{{ forloop.counter }}" {% if status_code in selected_statuses %}checked{% endif %}>
+                                    <label class="form-check-label" for="status_{{ forloop.counter }}">{{ status_label }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">Применить</button>
+                        <a href="?tab=findings" class="btn btn-secondary">Сбросить</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Таблица находок -->
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Репозиторий</th>
+                    <th>Правило</th>
+                    <th>Серьёзность</th>
+                    <th>Сообщение</th>
+                    <th class="file-path-cell">Файл:строка</th>
+                    <th>Релиз</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for finding in findings %}
+                <tr id="finding-row-{{ finding.id }}">
+                    <td>{{ forloop.counter|add:findings.start_index|add:"-1" }}</td>
+                    <td>{{ finding.repo }}</td>
+                    <td><a href="#" class="finding-detail-link" data-finding-id="{{ finding.id }}">{{ finding.rule_name }}</a></td>
+                    <td>
+                        {% if finding.severity %}
+                        <span class="severity-badge severity-{{ finding.severity|lower }}">{{ finding.severity }}</span>
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                    <td>{{ finding.get_clean_message|truncatechars:80 }}</td>
+                    <td class="file-path-cell" title="{{ finding.file_path }}:{{ finding.start_line|default:'—' }}">
+                        {{ finding.file_path }}:{{ finding.start_line|default:"—" }}
+                    </td>
+                    <td>{{ finding.sarif_file.release|default:"—" }}</td>
+                    <td>
+                        <span class="badge status-badge
+                            {% if finding.status == 'new' %}bg-secondary
+                            {% elif finding.status == 'confirmed' %}bg-success
+                            {% elif finding.status == 'false_positive' %}bg-danger
+                            {% elif finding.status == 'duplicate' %}bg-duplicate
+                            {% elif finding.status == 'closed' %}bg-closed
+                            {% endif %}"
+                            id="status-badge-{{ finding.id }}">
+                            {{ finding.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{% url 'change_status' finding.id 'confirmed' %}" class="btn btn-sm btn-success">Подтв.</a>
+                        <a href="{% url 'change_status' finding.id 'false_positive' %}" class="btn btn-sm btn-danger">Ложн.</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9">Нет уязвимостей.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Пагинация -->
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if findings.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page=1&{{ request.GET.urlencode|cut:'page=' }}">&laquo; Первая</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ findings.previous_page_number }}&{{ request.GET.urlencode|cut:'page=' }}">Предыдущая</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">Страница {{ findings.number }} из {{ findings.paginator.num_pages }}</span></li>
+                {% if findings.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ findings.next_page_number }}&{{ request.GET.urlencode|cut:'page=' }}">Следующая</a></li>
+                <li class="page-item"><a class="page-link" href="?page={{ findings.paginator.num_pages }}&{{ request.GET.urlencode|cut:'page=' }}">Последняя &raquo;</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+
+        <!-- Модальное окно -->
+        <div class="modal fade" id="findingDetailModal" tabindex="-1" aria-labelledby="findingDetailModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="findingDetailModalLabel">Детали уязвимости</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body" id="modal-body-content">
+                        <div class="text-center"><div class="spinner-border" role="status"><span class="visually-hidden">Загрузка...</span></div></div>
+                    </div>
+                    <div class="modal-footer">
+                        <span class="me-auto">
+                            <button class="btn btn-warning" onclick="changeStatus(this, 'confirmed')">Подтвердить</button>
+                            <button class="btn btn-danger" onclick="changeStatus(this, 'false_positive')">Ложное срабатывание</button>
+                            <button class="btn btn-duplicate" onclick="changeStatus(this, 'duplicate')">Дублирование</button>
+                            <button class="btn btn-closed" onclick="changeStatus(this, 'closed')">Закрыта</button>
+                            <button class="btn btn-outline-secondary" onclick="changeStatus(this, 'new')">Вернуть в новую</button>
+                        </span>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{% static 'sarif_processor/js/findings.js' %}"></script>
+    <script>
+        window.chartLabels = {{ chart_labels|safe }};
+        window.chartCounts = {{ chart_counts|safe }};
+    </script>
+    <script src="{% static 'sarif_processor/js/product_detail.js' %}"></script>
+{% endblock %}

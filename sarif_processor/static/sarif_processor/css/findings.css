@@ -1,0 +1,155 @@
+/* Ограничение ширины колонки "Файл:строка" */
+.file-path-cell {
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Оформление блоков с кодом */
+.code-block {
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 5px;
+    overflow-x: auto;
+}
+.code-block pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Бейджи серьёзности */
+.severity-badge {
+    font-weight: bold;
+    padding: 0.35em 0.65em;
+    border-radius: 0.25rem;
+}
+.severity-critical { background-color: #8b0000; color: white; }
+.severity-high { background-color: #dc3545; color: white; }
+.severity-medium { background-color: #ffc107; color: #212529; }
+.severity-low { background-color: #198754; color: white; }
+.severity-info { background-color: #0dcaf0; color: #212529; }
+.severity-warning { background-color: #fd7e14; color: white; }
+.severity-unknown { background-color: #6c757d; color: white; }
+
+/* Панель фильтров */
+.filter-panel {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    border: 1px solid #dee2e6;
+}
+.filter-group {
+    margin-bottom: 10px;
+}
+.filter-group label {
+    font-weight: bold;
+    display: block;
+    margin-bottom: 5px;
+}
+.filter-checkboxes {
+    max-height: 150px;
+    overflow-y: auto;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    padding: 8px;
+    background: white;
+}
+.filter-checkboxes .form-check {
+    margin-bottom: 2px;
+}
+.filter-search {
+    margin-bottom: 8px;
+}
+.filter-search input {
+    width: 100%;
+    padding: 4px 8px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+}
+.filter-actions {
+    margin-top: 10px;
+}
+
+/* Анимация для кнопок статуса в модалке */
+.modal-footer .btn[disabled] {
+    opacity: 0.6;
+}
+
+/* Комментарии */
+#comments-container {
+    max-height: 300px;
+    overflow-y: auto;
+    margin-top: 10px;
+}
+.comment-actions .btn {
+    padding: 2px 8px;
+    font-size: 0.8rem;
+}
+.comment-edit-form textarea {
+    font-size: 0.9rem;
+}
+/* Кастомные кнопки для статусов в модалке */
+.btn-duplicate {
+    background-color: #d8b4fe !important;
+    border-color: #c084fc !important;
+    color: #1e1b2e !important;
+}
+.btn-duplicate:hover {
+    background-color: #c084fc !important;
+    border-color: #a855f7 !important;
+    color: #1e1b2e !important;
+}
+
+.btn-closed {
+    background-color: #064e3b !important;
+    border-color: #047857 !important;
+    color: #ffffff !important;
+}
+.btn-closed:hover {
+    background-color: #047857 !important;
+    border-color: #065f46 !important;
+    color: #ffffff !important;
+}
+/* Кастомные цвета для бейджей статусов */
+.bg-duplicate {
+    background-color: #d8b4fe !important;
+    color: #1e1b2e !important;
+}
+.bg-closed {
+    background-color: #064e3b !important;
+    color: #ffffff !important;
+}
+
+/* Кастомные кнопки для статусов в модалке */
+.btn-duplicate {
+    background-color: #d8b4fe !important;
+    border-color: #c084fc !important;
+    color: #1e1b2e !important;
+}
+.btn-duplicate:hover {
+    background-color: #c084fc !important;
+    border-color: #a855f7 !important;
+    color: #1e1b2e !important;
+}
+.btn-closed {
+    background-color: #064e3b !important;
+    border-color: #047857 !important;
+    color: #ffffff !important;
+}
+.btn-closed:hover {
+    background-color: #047857 !important;
+    border-color: #065f46 !important;
+    color: #ffffff !important;
+}
+/* Переопределение для тёмной темы (если есть конфликты) */
+body.dark-mode .table,
+body.dark-mode .table td,
+body.dark-mode .table th {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+    background-color: #2a2a2a !important;
+}

@@ -1,0 +1,300 @@
+/* ========================================
+   ТЁМНАЯ ТЕМА
+   ======================================== */
+
+body.dark-mode {
+    background-color: #121212;
+    color: #e0e0e0;
+}
+body.dark-mode .navbar {
+    background-color: #1e1e1e !important;
+}
+
+/* Карточки */
+body.dark-mode .card {
+    background-color: #1e1e1e !important;
+    border-color: #333 !important;
+}
+body.dark-mode .card-body {
+    background-color: #1e1e1e !important;
+}
+body.dark-mode .card .card-title {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card .text-muted {
+    color: #aaa !important;
+}
+body.dark-mode .card .card-text {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card .h3,
+body.dark-mode .card h3,
+body.dark-mode .card .card-text h3 {
+    color: #e0e0e0 !important;
+}
+
+/* Списки (list-group) */
+body.dark-mode .list-group-item {
+    background-color: #1e1e1e !important;
+    color: #e0e0e0 !important;
+    border-color: #333 !important;
+}
+body.dark-mode .list-group-item .badge {
+    color: #fff !important;
+}
+body.dark-mode .list-group-item .badge.bg-primary {
+    background-color: #0d6efd !important;
+}
+body.dark-mode .list-group-item .badge.bg-info {
+    background-color: #0dcaf0 !important;
+    color: #000 !important;
+}
+body.dark-mode .list-group-flush .list-group-item {
+    border-color: #333 !important;
+}
+
+/* Таблицы */
+body.dark-mode .table {
+    background-color: #1e1e1e !important;
+    color: #e0e0e0 !important;
+}
+body.dark-mode .table thead th {
+    background-color: #2a2a2a !important;
+    color: #e0e0e0 !important;
+    border-color: #444 !important;
+}
+body.dark-mode .table tbody td {
+    background-color: #1e1e1e !important;
+    color: #e0e0e0 !important;
+    border-color: #444 !important;
+}
+body.dark-mode .table-striped tbody tr:nth-of-type(odd) td {
+    background-color: #2a2a2a !important;
+}
+body.dark-mode .table-striped tbody tr:nth-of-type(even) td {
+    background-color: #1e1e1e !important;
+}
+body.dark-mode .table-hover tbody tr:hover td {
+    background-color: #333 !important;
+}
+body.dark-mode .table-bordered {
+    border-color: #444 !important;
+}
+body.dark-mode .table-bordered th,
+body.dark-mode .table-bordered td {
+    border-color: #444 !important;
+}
+body.dark-mode .table-responsive {
+    background-color: #1e1e1e !important;
+}
+body.dark-mode .card .table {
+    background-color: transparent !important;
+}
+body.dark-mode .card .table thead th {
+    background-color: #2a2a2a !important;
+}
+body.dark-mode .card .table tbody td {
+    background-color: transparent !important;
+}
+body.dark-mode .card .table-striped tbody tr:nth-of-type(odd) td {
+    background-color: #2a2a2a !important;
+}
+body.dark-mode .card .table-striped tbody tr:nth-of-type(even) td {
+    background-color: transparent !important;
+}
+
+/* Ссылки в таблицах */
+body.dark-mode .table a:not(.btn) {
+    color: #6ea8fe;
+}
+body.dark-mode .table a:not(.btn):hover {
+    color: #9ec5fe;
+}
+
+/* Кнопки в таблицах */
+body.dark-mode .table .btn-outline-secondary {
+    color: #adb5bd;
+    border-color: #495057;
+}
+body.dark-mode .table .btn-outline-secondary:hover {
+    background-color: #495057;
+    color: #fff;
+}
+
+/* Фильтры и панели */
+body.dark-mode .filter-panel {
+    background-color: #1e1e1e !important;
+    border-color: #333 !important;
+}
+body.dark-mode .filter-checkboxes {
+    background-color: #1e1e1e !important;
+    border-color: #333 !important;
+}
+body.dark-mode .filter-search input {
+    background-color: #2a2a2a;
+    color: #e0e0e0;
+    border-color: #333;
+}
+body.dark-mode .filter-search input::placeholder {
+    color: #888;
+}
+
+/* Формы */
+body.dark-mode .form-control {
+    background-color: #2a2a2a;
+    color: #e0e0e0;
+    border-color: #333;
+}
+body.dark-mode .form-control:focus {
+    background-color: #2a2a2a;
+    color: #e0e0e0;
+}
+
+/* Модальные окна */
+body.dark-mode .modal-content {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+}
+body.dark-mode .modal-header,
+body.dark-mode .modal-footer {
+    border-color: #333;
+}
+body.dark-mode .modal-body {
+    color: #e0e0e0;
+}
+
+/* Сообщения (alerts) */
+body.dark-mode .alert {
+    background-color: #2a2a2a;
+    color: #e0e0e0;
+}
+
+/* Блоки кода */
+body.dark-mode .code-block {
+    background-color: #2a2a2a;
+}
+body.dark-mode .code-block pre {
+    color: #e0e0e0;
+}
+
+/* Бейджи статусов */
+body.dark-mode .bg-secondary {
+    background-color: #444 !important;
+}
+body.dark-mode .bg-success {
+    background-color: #2e7d32 !important;
+}
+body.dark-mode .bg-danger {
+    background-color: #b71c1c !important;
+}
+body.dark-mode .bg-warning {
+    background-color: #f9a825 !important;
+    color: #1e1e1e !important;
+}
+body.dark-mode .bg-info {
+    background-color: #1565c0 !important;
+}
+body.dark-mode .bg-duplicate {
+    background-color: #7b1fa2 !important;
+    color: #e0e0e0 !important;
+}
+body.dark-mode .bg-closed {
+    background-color: #004d40 !important;
+    color: #e0e0e0 !important;
+}
+
+/* Кнопки в модалке для статусов */
+body.dark-mode .btn-duplicate {
+    background-color: #7b1fa2 !important;
+    border-color: #6a1b9a !important;
+    color: #e0e0e0 !important;
+}
+body.dark-mode .btn-duplicate:hover {
+    background-color: #6a1b9a !important;
+    border-color: #4a148c !important;
+}
+body.dark-mode .btn-closed {
+    background-color: #004d40 !important;
+    border-color: #003d33 !important;
+    color: #e0e0e0 !important;
+}
+body.dark-mode .btn-closed:hover {
+    background-color: #003d33 !important;
+    border-color: #00261e !important;
+}
+body.dark-mode .btn-outline-secondary {
+    color: #adb5bd;
+    border-color: #495057;
+}
+body.dark-mode .btn-outline-secondary:hover {
+    background-color: #495057;
+    color: #fff;
+}
+
+/* Графики Chart.js */
+body.dark-mode .chart-container {
+    background-color: #1e1e1e;
+}
+body.dark-mode ul.chartjs-legend {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .chartjs-legend li span {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .chartjs-legend {
+    background-color: transparent !important;
+}
+body.dark-mode .chartjs-tooltip {
+    background-color: #2a2a2a !important;
+    color: #e0e0e0 !important;
+    border-color: #444 !important;
+}
+
+/* Заголовки карточек */
+body.dark-mode .card-title {
+    color: #e0e0e0 !important;
+}
+body.dark-mode h5.card-title {
+    color: #e0e0e0 !important;
+}
+
+/* Кнопка переключения темы */
+#themeToggle {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+/* === Главная страница (product_list) === */
+body.dark-mode .card .col-6 {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card .col-6 strong {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card small {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card small strong {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card .text-muted {
+    color: #aaa !important;
+}
+/* === Профиль пользователя === */
+body.dark-mode .card p {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card p strong {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card .form-label {
+    color: #e0e0e0 !important;
+}
+body.dark-mode .card .form-control {
+    background-color: #2a2a2a !important;
+    color: #e0e0e0 !important;
+    border-color: #444 !important;
+}
+body.dark-mode .card .form-control:focus {
+    background-color: #2a2a2a !important;
+    color: #e0e0e0 !important;
+}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<h2>Продукты</h2>
+
+{% if product_data %}
+    <div class="row">
+        {% for item in product_data %}
+            {% with product=item.product stats=item %}
+            <div class="col-md-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <a href="{% url 'product_detail' product.id %}" class="text-decoration-none">
+                                {{ product.name }}
+                            </a>
+                        </h5>
+                        <p class="card-text">{{ product.description|default:"Нет описания"|truncatechars:100 }}</p>
+
+                        <hr>
+                        <div class="row">
+                            <div class="col-6">
+                                <strong>Всего находок:</strong> {{ stats.total }}
+                            </div>
+                            <div class="col-6">
+                                <strong>Файлов:</strong> {{ product.files.count }}
+                            </div>
+                        </div>
+
+                        {% if stats.severity %}
+                        <hr>
+                        <small><strong>Серьёзность:</strong></small><br>
+                        <div class="d-flex flex-wrap">
+                            {% for severity, count in stats.severity.items %}
+                                <span class="badge severity-badge severity-{{ severity|lower }} me-1 mb-1">
+                                    {{ severity }}: {{ count }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if stats.status %}
+                        <hr>
+                        <small><strong>Статусы:</strong></small><br>
+                        <div class="d-flex flex-wrap">
+                            {% for status, count in stats.status.items %}
+                                <span class="badge
+                                    {% if status == 'new' %}bg-secondary
+                                    {% elif status == 'confirmed' %}bg-success
+                                    {% elif status == 'false_positive' %}bg-danger
+                                    {% elif status == 'duplicate' %}bg-duplicate
+                                    {% elif status == 'closed' %}bg-closed
+                                    {% endif %} me-1 mb-1">
+                                    {{ status }}: {{ count }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer">
+                        <a href="{% url 'product_edit' product.id %}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
+                        <a href="{% url 'product_delete' product.id %}" class="btn btn-sm btn-outline-danger">Удалить</a>
+                    </div>
+                </div>
+            </div>
+            {% endwith %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p>Нет продуктов. <a href="{% url 'product_create' %}" class="btn btn-primary">Создать продукт</a></p>
+{% endif %}
+
+<div class="mt-3">
+    <a href="{% url 'product_create' %}" class="btn btn-primary">Создать новый продукт</a>
+</div>
+{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'sarif_processor/css/findings.css' %}">
+{% endblock %}

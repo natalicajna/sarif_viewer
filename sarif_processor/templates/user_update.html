@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Редактирование пользователя: {{ user_obj.username }}</h2>
+<form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label for="first_name" class="form-label">Имя</label>
+        <input type="text" class="form-control" id="first_name" name="first_name" value="{{ user_obj.first_name }}">
+    </div>
+    <div class="mb-3">
+        <label for="last_name" class="form-label">Фамилия</label>
+        <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user_obj.last_name }}">
+    </div>
+    <div class="mb-3">
+        <label for="email" class="form-label">Email</label>
+        <input type="email" class="form-control" id="email" name="email" value="{{ user_obj.email }}">
+    </div>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="{% url 'user_detail' user_obj.id %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}
